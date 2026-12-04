@@ -7,12 +7,14 @@ int main() {
 
     cv::Scalar lower_liquid(0, 0, 0);
     cv::Scalar upper_liquid(179, 179, 100);
-    cv::Scalar lower_label(170, 110, 110);
-    cv::Scalar upper_label(180, 255, 255);
+    cv::Scalar lower_label_1(0, 110, 110);
+    cv::Scalar upper_label_1(10, 255, 255);
+    cv::Scalar lower_label_2(170, 110, 110);
+    cv::Scalar upper_label_2(179, 255, 255);
 
     int frame_width = static_cast<int>(cap.get(cv::CAP_PROP_FRAME_WIDTH));
     int frame_height = static_cast<int>(cap.get(cv::CAP_PROP_FRAME_HEIGHT));
-    int frame_fps = static_cast<int>(cap.get(cv::CAP_PROP_FPS));
+    double frame_fps = static_cast<double>(cap.get(cv::CAP_PROP_FPS));
 
     int fourcc = cv::VideoWriter::fourcc('m', 'p', '4', 'v');
     cv::VideoWriter out("testvideo_output_5.mp4", fourcc, frame_fps, cv::Size(frame_width, frame_height));
@@ -43,9 +45,17 @@ int main() {
         // Convert to HSV and back to BGR for color filtering
         cv::cvtColor(frame, frame, cv::COLOR_BGR2HSV);
 
-        cv::Mat frame_colored_liquid, frame_colored_label;
+        cv::Mat frame_colored_liquid;
         cv::inRange(frame, lower_liquid, upper_liquid, frame_colored_liquid);
-        cv::inRange(frame, lower_label, upper_label, frame_colored_label);
+
+        cv::Mat frame_colored_label_1, frame_colored_label_2, frame_colored_label;
+        cv::inRange(frame, lower_label_1, upper_label_1, frame_colored_label_1);
+        cv::inRange(frame, lower_label_2, upper_label_2, frame_colored_label_2);
+        cv::bitwise_or(frame_colored_label_1, frame_colored_label_2, frame_colored_label);
+
+        cv::Mat kernel = cv::getStructuringElement(cv::MORPH_RECT, cv::Size(15, 15));
+        cv::dilate(frame_colored_liquid, frame_colored_liquid, kernel);
+        cv::erode(frame_colored_liquid, frame_colored_liquid, kernel);
 
         std::vector<std::vector<cv::Point>> contours_liquid, contours_label;
         std::vector<cv::Vec4i> hierarchy_liquid, hierarchy_label;
@@ -54,25 +64,27 @@ int main() {
 
         cv::cvtColor(frame, frame, cv::COLOR_HSV2BGR);
 
-        // Mark pixels within the contours
-        int number_label = 0;
-        cv::Mat contours_label_CM = cv::Mat::zeros(10, 2, CV_64F);
-
         // Track labels
+        int number_label = 0;
+        // cv::Mat contours_label_CM = cv::Mat::zeros(10, 2, CV_64F);
+        std::vector<cv::Point2d> contours_label_CM;
         for (const auto& contour_label : contours_label) {
             double area_label = cv::contourArea(contour_label);
             if (area_label > 1000.) {
-                for (size_t i = 0; i < contour_label.size(); i++) {
-                    if (i > 0 && i < contour_label.size() - 1) {
-                        cv::line(frame, contour_label[i - 1], contour_label[i], cv::Scalar(0, 255, 0), 2);
-                    } else if (i == contour_label.size() - 1) {
-                        cv::line(frame, contour_label[i], contour_label[0], cv::Scalar(0, 255, 0), 2);
-                    }
-                }
+                // for (size_t i = 0; i < contour_label.size(); i++) {
+                //     if (i > 0 && i < contour_label.size() - 1) {
+                //         cv::line(frame, contour_label[i - 1], contour_label[i], cv::Scalar(0, 255, 0), 2);
+                //     } else if (i == contour_label.size() - 1) {
+                //         cv::line(frame, contour_label[i], contour_label[0], cv::Scalar(0, 255, 0), 2);
+                //     }
+                // }
+
+                cv::polylines(frame, contour_label, true, cv::Scalar(0, 255, 0), 2);
 
                 double W = 0;
                 double X = 0;
                 double Y = 0;
+                #pragma omp parallel for collapse(2) reduction(+:W, X, Y)
                 for (int x = 0; x < frame_width; x++) {
                     for (int y = 0; y < frame_height; y++) {
                         if (cv::pointPolygonTest(contour_label, cv::Point(x, y), false) >= 0) {
@@ -90,7 +102,7 @@ int main() {
 
                 frame(cv::Rect(cx, cy, 5, 5)).setTo(cv::Scalar(0, 255, 0));
 
-                contours_label_CM.at<cv::Point2d>(number_label) = contour_label_CM;
+                contours_label_CM.push_back(contour_label_CM);
                 number_label++;
             }
         }
@@ -98,8 +110,8 @@ int main() {
         cv::Point2d contour_label_CM_1;
         cv::Point2d contour_label_CM_2;
         if (number_label == 2) {
-            contour_label_CM_1 = cv::Point2d(contours_label_CM.at<cv::Point2d>(0));
-            contour_label_CM_2 = cv::Point2d(contours_label_CM.at<cv::Point2d>(1));
+            contour_label_CM_1 = contours_label_CM[0];
+            contour_label_CM_2 = contours_label_CM[1];
             LABEL_TRACKING_SUCCEED = true;
         }
 
@@ -112,17 +124,20 @@ int main() {
                 LIQUID_TRACKING_SUCCEED = true;
                 area_liquids += area_liquid;
 
-                for (size_t i = 0; i < contour_liquid.size(); i++) {
-                    if (i > 0 && i < contour_liquid.size() - 1) {
-                        cv::line(frame, contour_liquid[i - 1], contour_liquid[i], cv::Scalar(255, 0, 0), 2);
-                    } else if (i == contour_liquid.size() - 1) {
-                        cv::line(frame, contour_liquid[i], contour_liquid[0], cv::Scalar(255, 0, 0), 2);
-                    }
-                }
+                // for (size_t i = 0; i < contour_liquid.size(); i++) {
+                //     if (i > 0 && i < contour_liquid.size() - 1) {
+                //         cv::line(frame, contour_liquid[i - 1], contour_liquid[i], cv::Scalar(255, 0, 0), 2);
+                //     } else if (i == contour_liquid.size() - 1) {
+                //         cv::line(frame, contour_liquid[i], contour_liquid[0], cv::Scalar(255, 0, 0), 2);
+                //     }
+                
+                cv::polylines(frame, contour_liquid, true, cv::Scalar(255, 0, 0), 2);
+                
 
                 double W = 0;
                 double X = 0;
                 double Y = 0;
+                #pragma omp parallel for collapse(2) reduction(+:W, X, Y)
                 for (int x = 0; x < frame_width; x++) {
                     for (int y = 0; y < frame_height; y++) {
                         if (cv::pointPolygonTest(contour_liquid, cv::Point(x, y), false) >= 0) {
@@ -152,7 +167,9 @@ int main() {
             std::cout << "center of mass: " << contour_liquid_CM << std::endl;
             double Ia = 0.;
             double Im = 0.;
+
             for (const auto& contour_liquid : contours_liquid) {
+                #pragma omp parallel for collapse(2) reduction(+:Ia)
                 for (int x = 0; x < frame_width; x++) {
                     for (int y = 0; y < frame_height; y++) {
                         if (cv::pointPolygonTest(contour_liquid, cv::Point(x, y), false) >= 0) {

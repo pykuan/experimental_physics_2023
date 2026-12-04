@@ -1,5 +1,5 @@
 CXX = g++
-CXXFLAGS = -std=c++17 -O2 -Wall
+CXXFLAGS = -std=c++17 -O2 -Wall -fopenmp
 CXXFLAGS += $(shell pkg-config --cflags opencv4)
 LDLIBS = $(shell pkg-config --libs opencv4)
 
