@@ -1,1 +1,7 @@
-*.mp4
+*
+!*/
+!.gitignore
+!*.m
+!*.cpp
+!*.py
+!Makefile
