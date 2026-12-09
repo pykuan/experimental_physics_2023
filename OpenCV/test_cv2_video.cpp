@@ -2,6 +2,30 @@
 #include <iostream>
 #include <fstream>
 
+struct TrackingConfig {
+    cv::Scalar lower_liquid(0, 0, 0);
+    cv::Scalar upper_liquid(179, 179, 100);
+    cv::Scalar lower_label_1(0, 110, 110);
+    cv::Scalar upper_label_1(10, 255, 255);
+    cv::Scalar lower_label_2(170, 110, 110);
+    cv::Scalar upper_label_2(179, 255, 255);
+}
+struct FrameResult {
+    std::vector<double> time_array;
+    std::vector<double> label_1x_array;
+    std::vector<double> label_2x_array;
+    std::vector<double> label_1y_array;
+    std::vector<double> label_2y_array;
+    std::vector<double> CM_x_array;
+    std::vector<double> CM_y_array;
+    std::vector<double> Im_array;
+};
+class Calculations {
+    public:
+        Calculations () {}
+    private:
+}
+
 int main() {
     cv::VideoCapture cap("testvideo_5.gif");
 
