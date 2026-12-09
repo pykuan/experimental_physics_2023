@@ -4,7 +4,7 @@ The repository contains MATLAB simulations of a pendulum attached to two springs
 
 ## Pendulum and spring simulations
 
-The simulated setup consists of a pendulum bob attached to two springs anchored on opposite sides. The MATLAB scripts step the motion forward in time using central finite differences.
+The simulated setup consists of a pendulum bob attached to two springs anchored on opposite sides. The MATLAB scripts step the motion forward in time using central finite differences, based on Newtonian and Lagrangian approaches.
 
 | Directory | Contents |
 | --- | --- |
@@ -16,14 +16,9 @@ Open the repository folder in MATLAB to generate a 2D animation or run the perio
 
 ## OpenCV video tracking
 
-The [OpenCV/](OpenCV/) scripts use HSV color thresholding and contour detection to track liquid and colored reference markers frame by frame. The C++ program estimates the liquid centroid and an image-based moment of inertia, then exports the measurements and an annotated video.
+The [Python OpenCV scripts](OpenCV/) are early prototypes for testing HSV color thresholds and contour-based tracking on different recordings. The [C++ implementation](OpenCV/test_cv2_video.cpp) is the more developed version and the main entry point for video analysis.
 
-To build the C++ example, use GCC with C++17 and OpenMP support, GNU Make, and OpenCV 4 development files discoverable through `pkg-config`. Place a compatible input video named `testvideo_5.gif` in `OpenCV/`, or change the input path in `test_cv2_video.cpp`. The HSV thresholds may need adjustment for different lighting or markers.
+The C++ program uses HSV segmentation, morphological operations, and contour detection to track colored reference markers and liquid motion frame by frame. It estimates the liquid centroid and an image-based moment of inertia, then saves the tracking measurements and an annotated video.
 
-```bash
-cd OpenCV
-make
-./test_cv2_video
-```
 
 The program opens a preview window and writes `testvideo_output_5.mp4` and `testvideo_output_5.txt`.
