@@ -4,4 +4,5 @@
 !*.m
 !*.cpp
 !*.py
+!*.gif
 !Makefile

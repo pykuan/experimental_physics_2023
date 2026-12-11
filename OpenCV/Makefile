@@ -12,7 +12,7 @@ $(TARGET): $(SRC)
 	$(CXX) $(CXXFLAGS) $(SRC) -o $(TARGET) $(LDLIBS)
 
 run: $(TARGET)
-	./$(TARGET)
+	OMP_NUM_THREADS=4 ./$(TARGET)
 
 clean:
 	rm -f $(TARGET)
